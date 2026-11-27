@@ -192,6 +192,12 @@ When you're ready to ask questions — about the code, about Go, about Lua, abou
 
 ---
 
+## External learning resources
+
+- **[W3Schools Go Tutorial](https://www.w3schools.com/go/index.php)** — a general introduction to Go. Useful if you want a broader tour of the language beyond what this demo uses.
+
+---
+
 ## A note on scope
 
 The original full Hekate is much larger; this demo deliberately omits iterations, models, validation, statistical functions, deterministic RNG, streaming, datafiles, lookups, and path sandboxing. If you need those, ask the person who wrote it. The point of this repo is to teach the *shape* of the engine — the CSV → Go → Lua → Go → CSV round trip — not to be a production engine.
