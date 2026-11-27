@@ -2,7 +2,7 @@
 
 A minimal microsimulation engine in Go + Lua, written for teaching. Read a CSV population, mutate it in Lua, write it back. Nothing else.
 
-This repo contains four documents. Start here, then follow the links.
+This repo contains five documents. Start here, then follow the links.
 
 ---
 
@@ -21,20 +21,22 @@ Ages everyone who is `alive == true` by one year. That's the whole demo.
 
 ---
 
-## The four documents
+## The five documents
 
 | File | What it's for |
 |---|---|
 | **`README.md`** (this file) | Orientation. What the code does, how to run it, what to read next. |
 | **[`GoLua.md`](./GoLua.md)** | The fully annotated source. Every line of `main.go` explained, with Python comparisons throughout and a long prose section on how the Go↔Lua bridge actually works (two VMs, the value stack, type assertions, why `int` becomes `float64`). Read this if you want to understand *the code*. |
 | **[`GO.md`](./GO.md)** | A Go tutorial for Python programmers. Covers only the Go you need to read and modify this code: modules, slices vs maps, `interface{}`, type switches, errors-as-values, and the gopher-lua stack discipline. Read this if you want to understand *the language*. |
+| **[`Lua.md`](./Lua.md)** | The minimum Lua you need to write and modify the model scripts inside a Hekate YAML file. Tables, `if`, `for … ipairs`, functions, and the handful of operators you'll actually use. Read this if you want to write *the model*. |
 | **[`LLM_PROMPT.md`](./LLM_PROMPT.md)** | A handoff document to paste into an LLM. Contains the full source, the data-flow diagram, the gopher-lua API reference, and a list of known limitations (deliberate, for teaching). Use this to ask questions about the code. |
 
 **Reading order depends on what you want:**
 
 - **New to Go, want to understand the code:** `GO.md` → `GoLua.md` → run the demo.
 - **Know Go, want the shape of the engine fast:** `GoLua.md` → run the demo.
-- **Want to ask an LLM questions:** paste `LLM_PROMPT.md` as the system prompt, ask away. It assumes you've read the other three but doesn't require it.
+- **Want to write models, not touch Go:** `Lua.md` → edit the script in `main.go` → run.
+- **Want to ask an LLM questions:** paste `LLM_PROMPT.md` (and, if the question is about the model script, `Lua.md`) as the system prompt, ask away. It assumes you've read the other documents but doesn't require it.
 - **Just want to see it work:** quickstart below.
 
 ---
@@ -127,6 +129,31 @@ Full prose explanation of the bridge is in `GoLua.md` — the long section after
 
 ---
 
+## Where the model lives
+
+In the real Hekate, the Lua model lives in a YAML config file. In this toy version, the YAML is gone and the script is a Go constant at the top of `main.go`:
+
+```go
+const (
+    inputFile  = "population.csv"
+    outputFile = "output.csv"
+    script     = `
+function transition(population, params)
+  for _, person in ipairs(population) do
+    if person.alive == true then
+      person.age = person.age + 1
+    end
+  end
+  return population
+end
+`
+)
+```
+
+To change the model, edit the string between the backticks. To learn how to write it, read `Lua.md`. To understand why the string has to be there at all, read `GoLua.md` sections on `runLua` and the Go↔Lua bridge.
+
+---
+
 ## Things that will bite you
 
 These are deliberate in the demo, not bugs. `LLM_PROMPT.md` documents each one.
@@ -137,6 +164,7 @@ These are deliberate in the demo, not bugs. `LLM_PROMPT.md` documents each one.
 - **The population length must not change.** If the Lua script adds or removes people, the demo silently loses or ignores them. The full Hekate checks.
 - **Nested tables are not round-tripped.** `goToLua` and `luaToGo` handle only scalars. If you put a list or sub-dict into a person, it becomes `nil`.
 - **`params` is always empty.** The signature takes it; the demo never populates it.
+- **New columns made in Lua don't reach the CSV.** `saveCSV` writes only the columns that came from the input header. A field like `person.category = "adult"` exists in Lua and vanishes at the boundary.
 
 Do not "fix" these unless you want to extend the demo. They are load-bearing for the teaching goal.
 
@@ -144,13 +172,14 @@ Do not "fix" these unless you want to extend the demo. They are load-bearing for
 
 ## What's next
 
-Once you've read `GoLua.md` and run the demo, three exercises will teach you the code better than reading it:
+Once you've read `GoLua.md` and run the demo, four exercises will teach you the code better than reading it:
 
 1. **Sort before saving.** Import `"sort"` and sort `population` by the `id` column before `saveCSV`. This is what the full Hekate did to guarantee deterministic output.
 2. **Count in Go, not Lua.** Before calling `runLua`, count how many people have `alive == true` and print it. This exercises `for ... range` over a slice and type assertions on map values.
 3. **Break the bridge deliberately.** Change `goToLua` to return `lua.LNil` for `int` values. Watch the Lua script fail to age anyone. Then fix it. This will teach you the conversion layer better than any prose can.
+4. **Add a Lua-only rule.** In the script string, add a branch that categorises people by age (`person.category = "child"` etc.). Run it and notice the column doesn't appear in the output CSV — then open `saveCSV` and work out why. This teaches the difference between the Lua table and the CSV schema.
 
-When you're ready to ask questions — about the code, about Go, about the Lua bridge — paste `LLM_PROMPT.md` into an LLM and ask away. It's written to be authoritative.
+When you're ready to ask questions — about the code, about Go, about Lua, about the bridge — paste `LLM_PROMPT.md` into an LLM and ask away. If your question is about the model script itself, also paste `Lua.md`. Both are written to be authoritative.
 
 ---
 
@@ -158,6 +187,7 @@ When you're ready to ask questions — about the code, about Go, about the Lua b
 
 - **[`GoLua.md`](./GoLua.md)** — Fully annotated source, with prose explanation of the Lua bridge
 - **[`GO.md`](./GO.md)** — Go tutorial for Python programmers
+- **[`Lua.md`](./Lua.md)** — Minimum Lua for writing Hekate models
 - **[`LLM_PROMPT.md`](./LLM_PROMPT.md)** — Handoff document for LLM-assisted Q&A
 
 ---
