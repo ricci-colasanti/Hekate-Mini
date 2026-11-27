@@ -186,7 +186,7 @@ When you're ready to ask questions — about the code, about Go, about Lua, abou
 ## Links
 
 - **[`GoLua.md`](./GoLua.md)** — Fully annotated source, with prose explanation of the Lua bridge
-- **[`GO.md`](./GO.md)** — Go tutorial for Python programmers
+- **[`GoTutorial.md`](./GoTutorial.md)** — Go tutorial for Python programmers
 - **[`Lua.md`](./Lua.md)** — Minimum Lua for writing Hekate models
 - **[`LLM_PROMPT.md`](./LLM_PROMPT.md)** — Handoff document for LLM-assisted Q&A
 
