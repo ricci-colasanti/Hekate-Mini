@@ -200,4 +200,4 @@ When you're ready to ask questions — about the code, about Go, about Lua, abou
 
 ## A note on scope
 
-The original full Hekate is much larger; this demo deliberately omits iterations, models, validation, statistical functions, deterministic RNG, streaming, datafiles, lookups, and path sandboxing. If you need those, ask the person who wrote it. The point of this repo is to teach the *shape* of the engine — the CSV → Go → Lua → Go → CSV round trip — not to be a production engine.
+The original full Hekate is much larger; this demo deliberately omits iterations, models, validation, statistical functions, deterministic RNG, streaming, datafiles, lookups, and path sandboxing. We will get to them. The point of this repo is to teach the *shape* of the engine — the CSV → Go → Lua → Go → CSV round trip — not to be a production engine.
