@@ -42,7 +42,7 @@ func main() {
 // becomes a map from column name to value. Types are inferred per cell.
 func loadCSV(filename string) ([]map[string]interface{}, []string) {
 	f, _ := os.Open(filename)
-	defer f.Close()
+	defer f.Close()// you predefine that when your done you will close the file
 
 	records, _ := csv.NewReader(f).ReadAll()
 	header := records[0]
@@ -69,7 +69,7 @@ map[string]interface{} — "make a map type out of string and interface{}"
 */
 
 	
-	for _, record := range records[1:] {
+	for _, record := range records[1:] {// the firts row is the header so start form 1
 	// here is our person dictionary 
 	//map in Go is the same concept as dict in Python.
 	//make = "give me an actual, usable, empty map."
