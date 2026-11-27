@@ -113,32 +113,57 @@ func runLua(script string, population []map[string]interface{}) []map[string]int
 
 	// Convert Go population → Lua table of tables.
 	popTable := L.NewTable()
+	//A Lua table is the one and only data structure in Lua
 	for _, person := range population {
 		personTable := L.NewTable()
 		for k, v := range person {
-			personTable.RawSetString(k, goToLua(L, v))
+			personTable.RawSetString(k, goToLua(L, v)) //RawSetString is the version that says: "I know exactly what I'm doing, no hooks please, just write the key."
 		}
 		popTable.Append(personTable)
 	}
 
 	// Run the script (defines `transition`).
 	L.DoString(script)
+	//running this creates the function and stores it under the global name transition
 
 	// Call transition(population, params).
-	fn := L.GetGlobal("transition")
+	fn := L.GetGlobal("transition") //L.GetGlobal("transition") looks up the global name and returns what is stored there
+	// thi is why al our lua functions are called transition so we know what to run 
 	params := L.NewTable()
-	L.CallByParam(lua.P{Fn: fn, NRet: 1, Protect: true}, popTable, params)
+	// get a fresh lua table
+	L.CallByParam(
+    	lua.P{Fn: fn, NRet: 1, Protect: true},   // how to call Fn: fn	which function to call,NRet: 1	how many return values to expect,Protect: true	if the Lua function errors, hand it back as a Go error
+    	popTable,                                 // argument 1 → population  becomes population inside the Lua function.
+    	params,                                   // argument 2 → params becomes params inside the Lua function
+	)
+	/*
+	here is out lua function called transition
+	function transition(population, params)
+	  for _, person in ipairs(population) do
+	    if person.alive == true then
+	      person.age = person.age + 1
+	    end
+	  end
+	  return population
+	end
+	
+	CallByParam pushes that return value onto the stack
+	*/	
 
-	// Pull the returned table off the stack and convert back to Go.
-	returned := L.Get(-1).(*lua.LTable)
-	L.Pop(1)
+// Pull the returned table off the stack and convert back to Go.
+	returned := L.Get(-1).(*lua.LTable)//Get(-1) means "read the last thing on the stack".
+	L.Pop(1) // then get rid of it
+/* just for confusion
+L.Get(-1)   // "read the item at position -1 (top)"
+L.Pop(1)    // "remove 1 item from the top"
+*/
 
 	return luaToPopulation(returned)
 }
 
 // goToLua converts one Go value to its Lua equivalent.
 func goToLua(L *lua.LState, v interface{}) lua.LValue {
-	switch x := v.(type) {
+	switch x := v.(type) { // creates is an instance of a Lua interpreter,a running Lua world
 	case nil:
 		return lua.LNil
 	case bool:
