@@ -239,7 +239,48 @@ end
 
 That's it. No imports, no class, no boilerplate.
 
-## 7. Where this fits
+---
+
+## 7. Quick reference card
+
+```lua
+-- Table access
+person.age                 -- read
+person.age = 26            -- write
+person.age = nil           -- delete
+
+-- Condition
+if condition then
+  ...
+elseif other then
+  ...
+else
+  ...
+end
+
+-- Loop over people
+for _, person in ipairs(population) do
+  ...
+end
+
+-- Loop over fields (rare)
+for key, value in pairs(person) do
+  ...
+end
+
+-- Function
+function transition(population, params)
+  ...
+  return population
+end
+
+-- Operators
+==  ~=  >  <  >=  <=  and  or
+```
+
+---
+
+## 8. Where this fits
 
 - **`GoLua.md`** — the Go code, annotated, with the Lua bridge explained
 - **`GO.md`** — Go for Python programmers
