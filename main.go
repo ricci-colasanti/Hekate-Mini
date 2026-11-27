@@ -1,0 +1,200 @@
+package main
+
+import (
+	"encoding/csv"
+	"fmt"
+	"os"
+	"strconv"
+
+	lua "github.com/yuin/gopher-lua"
+)
+
+// Hardcoded config
+const (
+	inputFile  = "population.csv"
+	outputFile = "output.csv"
+	script     = `
+function transition(population, params)
+  for _, person in ipairs(population) do
+    if person.alive == true then
+      person.age = person.age + 1
+    end
+  end
+  return population
+end
+`
+)
+
+func main() {
+	// 1. Read the CSV into memory.
+	population, columns := loadCSV(inputFile)
+	fmt.Printf("Loaded %d people\n", len(population))
+
+	// 2 & 3. Hand the data to Lua and run the script.
+	population = runLua(script, population)
+
+	// 4. Write the result back out.
+	saveCSV(outputFile, population, columns)
+	fmt.Println("Done.")
+}
+
+// loadCSV reads a CSV file. First row is the header; each subsequent row
+// becomes a map from column name to value. Types are inferred per cell.
+func loadCSV(filename string) ([]map[string]interface{}, []string) {
+	f, _ := os.Open(filename)
+	defer f.Close()
+
+	records, _ := csv.NewReader(f).ReadAll()
+	header := records[0]
+
+	var population []map[string]interface{}
+	for _, record := range records[1:] {
+		person := make(map[string]interface{})
+		for i, col := range header {
+			person[col] = parseCell(record[i])
+		}
+		population = append(population, person)
+	}
+	return population, header
+}
+
+// parseCell guesses the type of a single cell.
+func parseCell(raw string) interface{} {
+	if raw == "" {
+		return nil
+	}
+	if raw == "true" {
+		return true
+	}
+	if raw == "false" {
+		return false
+	}
+	if n, err := strconv.Atoi(raw); err == nil {
+		return n
+	}
+	if f, err := strconv.ParseFloat(raw, 64); err == nil {
+		return f
+	}
+	return raw
+}
+
+// runLua creates a Lua state, pushes the population in as a table of
+// person-tables, runs the script, calls transition(population, params),
+// and converts the returned table back to Go.
+func runLua(script string, population []map[string]interface{}) []map[string]interface{} {
+	L := lua.NewState()
+	defer L.Close()
+
+	// Convert Go population → Lua table of tables.
+	popTable := L.NewTable()
+	for _, person := range population {
+		personTable := L.NewTable()
+		for k, v := range person {
+			personTable.RawSetString(k, goToLua(L, v))
+		}
+		popTable.Append(personTable)
+	}
+
+	// Run the script (defines `transition`).
+	L.DoString(script)
+
+	// Call transition(population, params).
+	fn := L.GetGlobal("transition")
+	params := L.NewTable()
+	L.CallByParam(lua.P{Fn: fn, NRet: 1, Protect: true}, popTable, params)
+
+	// Pull the returned table off the stack and convert back to Go.
+	returned := L.Get(-1).(*lua.LTable)
+	L.Pop(1)
+
+	return luaToPopulation(returned)
+}
+
+// goToLua converts one Go value to its Lua equivalent.
+func goToLua(L *lua.LState, v interface{}) lua.LValue {
+	switch x := v.(type) {
+	case nil:
+		return lua.LNil
+	case bool:
+		return lua.LBool(x)
+	case int:
+		return lua.LNumber(x)
+	case float64:
+		return lua.LNumber(x)
+	case string:
+		return lua.LString(x)
+	default:
+		return lua.LNil
+	}
+}
+
+// luaToPopulation walks a Lua table of person-tables back into a Go slice.
+func luaToPopulation(tbl *lua.LTable) []map[string]interface{} {
+	var population []map[string]interface{}
+	for i := 1; i <= tbl.Len(); i++ {
+		personTable := tbl.RawGetInt(i).(*lua.LTable)
+		person := make(map[string]interface{})
+		personTable.ForEach(func(k, v lua.LValue) {
+			if k.Type() == lua.LTString {
+				person[k.String()] = luaToGo(v)
+			}
+		})
+		population = append(population, person)
+	}
+	return population
+}
+
+// luaToGo converts one Lua value back to Go.
+func luaToGo(v lua.LValue) interface{} {
+	switch v.Type() {
+	case lua.LTNil:
+		return nil
+	case lua.LTBool:
+		return bool(v.(lua.LBool))
+	case lua.LTNumber:
+		return float64(v.(lua.LNumber))
+	case lua.LTString:
+		return string(v.(lua.LString))
+	default:
+		return nil
+	}
+}
+
+// saveCSV writes the population back out, preserving input column order.
+func saveCSV(filename string, population []map[string]interface{}, columns []string) {
+	f, _ := os.Create(filename)
+	defer f.Close()
+
+	w := csv.NewWriter(f)
+	defer w.Flush()
+
+	w.Write(columns)
+	for _, person := range population {
+		record := make([]string, len(columns))
+		for i, col := range columns {
+			record[i] = formatValue(person[col])
+		}
+		w.Write(record)
+	}
+}
+
+// formatValue turns a Go value back into its CSV string form.
+func formatValue(v interface{}) string {
+	switch x := v.(type) {
+	case nil:
+		return ""
+	case bool:
+		if x {
+			return "true"
+		}
+		return "false"
+	case int:
+		return strconv.Itoa(x)
+	case float64:
+		return strconv.FormatFloat(x, 'f', -1, 64)
+	case string:
+		return x
+	default:
+		return fmt.Sprintf("%v", x)
+	}
+}
