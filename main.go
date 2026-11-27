@@ -151,8 +151,8 @@ func runLua(script string, population []map[string]interface{}) []map[string]int
 	*/	
 
 // Pull the returned table off the stack and convert back to Go.
-	returned := L.Get(-1).(*lua.LTable)//Get(-1) means "read the last thing on the stack".
-	L.Pop(1) // then get rid of it
+	returned := L.Get(-1).(*lua.LTable)//Get(-1) means "read the last thing on the stack(the top)".
+	L.Pop(1) // then get rid of it // we are poping a stack
 /* just for confusion
 L.Get(-1)   // "read the item at position -1 (top)"
 L.Pop(1)    // "remove 1 item from the top"
