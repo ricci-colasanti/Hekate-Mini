@@ -47,18 +47,44 @@ func loadCSV(filename string) ([]map[string]interface{}, []string) {
 	records, _ := csv.NewReader(f).ReadAll()
 	header := records[0]
 
-	var population []map[string]interface{}
+	var population []map[string]interface{} /// this is basicaly an array of dictionarys in python
+/*
+in python:
+person = {
+    "id": 1,
+    "age": 25,
+    "sex": "F",
+    "alive": True,
+}
+
+in go
+person := map[string]interface{}{
+    "id":    1,
+    "age":   25,
+    "sex":   "F",
+    "alive": true,
+}
+map is a type constructor
+map[string]interface{} — "make a map type out of string and interface{}"
+*/
+
+	
 	for _, record := range records[1:] {
-		person := make(map[string]interface{})
+	// here is our person dictionary 
+	//map in Go is the same concept as dict in Python.
+	//make = "give me an actual, usable, empty map."
+		person := make(map[string]interface{})// for interface seee below
 		for i, col := range header {
 			person[col] = parseCell(record[i])
 		}
-		population = append(population, person)
+		population = append(population, person) // addit to our list ( or slice in go)
 	}
 	return population, header
 }
 
 // parseCell guesses the type of a single cell.
+//interface{} = "any type"
+//It's Go's way of saying: "I don't know, or don't care, what type this is. It could be an int, a string, a bool, a float, anything."
 func parseCell(raw string) interface{} {
 	if raw == "" {
 		return nil
