@@ -27,7 +27,7 @@ Ages everyone who is `alive == true` by one year. That's the whole demo.
 |---|---|
 | **`README.md`** (this file) | Orientation. What the code does, how to run it, what to read next. |
 | **[`GoLua.md`](./GoLua.md)** | The fully annotated source. Every line of `main.go` explained, with Python comparisons throughout and a long prose section on how the Go↔Lua bridge actually works (two VMs, the value stack, type assertions, why `int` becomes `float64`). Read this if you want to understand *the code*. |
-| **[`GO.md`](./GO.md)** | A Go tutorial for Python programmers. Covers only the Go you need to read and modify this code: modules, slices vs maps, `interface{}`, type switches, errors-as-values, and the gopher-lua stack discipline. Read this if you want to understand *the language*. |
+| **[`GoTutorial.md`](./GoTutorial.md)** | A Go tutorial for Python programmers. Covers only the Go you need to read and modify this code: modules, slices vs maps, `interface{}`, type switches, errors-as-values, and the gopher-lua stack discipline. Read this if you want to understand *the language*. |
 | **[`Lua.md`](./Lua.md)** | The minimum Lua you need to write and modify the model scripts inside a Hekate YAML file. Tables, `if`, `for … ipairs`, functions, and the handful of operators you'll actually use. Read this if you want to write *the model*. |
 | **[`LLM_PROMPT.md`](./LLM_PROMPT.md)** | A handoff document to paste into an LLM. Contains the full source, the data-flow diagram, the gopher-lua API reference, and a list of known limitations (deliberate, for teaching). Use this to ask questions about the code. |
 
